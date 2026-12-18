@@ -1,0 +1,1576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IK-Guard — Community Authority & Consent Governance Prototype</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            stonebg: '#ECEBE6',
+            sage: '#E7ECE6',
+            sageactive: '#D8E3D9',
+            hairline: '#DCDAD3',
+            ink: '#15231E',
+            charcoal: '#1E2723',
+            muted: '#4A5550',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    :root {
+      color-scheme: light;
+    }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #ECEBE6;
+      color: #1E2723;
+    }
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #C6C4BC;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #9FA39B;
+    }
+    .drawer-backdrop {
+      background-color: rgba(21, 35, 30, 0.28);
+      backdrop-filter: blur(2px);
+    }
+    @keyframes toastIn {
+      from { transform: translateY(12px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .toast-anim {
+      animation: toastIn 0.2s ease-out forwards;
+    }
+    .ik-logo {
+      display: block;
+      width: auto;
+      height: auto;
+      max-width: 100%;
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-[#ECEBE6] text-[#1E2723] antialiased overflow-x-hidden">
+
+  <!-- Reusable SVG Logo Template (hidden source for crisp alignment across header & mobile sidebar) -->
+  <svg id="ikGuardLogoDef" class="hidden" aria-hidden="true">
+    <symbol id="symbol-ik-guard-logo" viewBox="0 0 360 64">
+      <!-- Condensed uppercase geometric wordmark in deep forest green -->
+      <g fill="#0E5A3C">
+        <!-- I -->
+        <rect x="4" y="8" width="10" height="48" rx="1" />
+        <!-- K -->
+        <rect x="27" y="8" width="10" height="48" rx="1" />
+        <polygon points="37,31 56,8 69,8 48,31 70,56 57,56 37,33" />
+        <!-- Hyphen -->
+        <rect x="78" y="29" width="18" height="7" rx="1.5" />
+        <!-- G -->
+        <path d="M144 21.5c-2.3-3.5-6.2-5.4-11.2-5.4-7.9 0-12.5 5.4-12.5 15.9s4.6 15.9 12.8 15.9c5.7 0 9.8-2.9 11.4-7.9h-11.6v-8.4h21.5V56h-7.4l-1.2-4.7c-2.8 3.6-7.4 5.7-13.5 5.7-13.7 0-22.3-9.3-22.3-25S119.3 7 133.2 7c10.7 0 18.2 5.4 20.6 14.5h-9.8z" />
+        <!-- U (with open bottom-right cradle for the botanical leaf) -->
+        <path d="M166 8h10.2v27.8c0 7.6 3.7 12.1 10.3 12.1 6.5 0 10.2-4.5 10.2-12.1V8h10.2v28.3c0 13.1-7.8 20.7-20.4 20.7-12.7 0-20.5-7.6-20.5-20.7V8z" />
+        <!-- A -->
+        <path d="M233.5 8h11.8l16.2 48h-10.7l-3.3-10.8h-16.4L227.8 56h-10.5l16.2-48zm1.9 29.2h10.6l-5.3-17.8-5.3 17.8z" />
+        <!-- R -->
+        <path d="M269 8h18.8c9.8 0 15.8 5.2 15.8 13.8 0 6.2-3.3 10.8-8.8 12.7l10.2 21.5h-11.2l-8.9-19.6h-5.7V56H269V8zm10 19.6h8.1c4.4 0 6.8-2.1 6.8-5.8 0-3.6-2.4-5.7-6.8-5.7H279v11.5z" />
+        <!-- D -->
+        <path d="M314 8h17.4c13.3 0 21.6 8.6 21.6 24s-8.3 24-21.6 24H314V8zm10.2 9.1v29.8h6.8c7.8 0 11.8-5.2 11.8-14.9s-4-14.9-11.8-14.9h-6.8z" />
+      </g>
+      <!-- Curved botanical leaf tucked inside the U cutout -->
+      <path d="M188.5 54.5c4.5-11.8 14.3-19.4 27.6-21.8-4.7 11.5-13.8 19.4-27.6 21.8z" fill="#D59A2B" />
+      <path d="M191.2 52.8c7.6-5.2 14.4-9.8 21.6-17.6" fill="none" stroke="#FFF9EC" stroke-width="1.8" stroke-linecap="round" opacity="0.88" />
+    </symbol>
+  </svg>
+
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="sidebarBackdrop" class="fixed inset-0 z-30 drawer-backdrop hidden lg:hidden" onclick="toggleSidebar(false)"></div>
+
+  <div class="flex flex-1 min-h-screen">
+    <!-- Left Sidebar (matches screenshot sage rail) -->
+    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-[215px] shrink-0 bg-[#E7ECE6] border-r border-[#DCDAD3] flex flex-col justify-between transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out">
+      <div>
+        <!-- Brand Header (aligned across desktop & mobile sidebars) -->
+        <div class="h-14 px-4 flex items-center justify-between border-b border-[#DCDAD3]">
+          <button onclick="navigateTo('dashboard')" class="flex items-center h-full min-w-0 focus:outline-none group" aria-label="IK-GUARD Home">
+            <svg class="ik-logo h-6 w-[144px] transition-opacity group-hover:opacity-90" role="img" aria-label="IK-GUARD">
+              <use href="#symbol-ik-guard-logo"></use>
+            </svg>
+          </button>
+          <button onclick="toggleSidebar(false)" class="lg:hidden p-1.5 rounded-lg text-[#4A5550] hover:bg-[#D8E3D9]" aria-label="Close sidebar">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Navigation Links -->
+        <nav class="p-3 pt-4 space-y-1" aria-label="Primary Navigation">
+          <button data-nav="dashboard" onclick="navigateTo('dashboard')" class="nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-[13px] font-medium transition-colors">
+            <span class="flex items-center gap-2.5">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <rect x="3" y="3" width="7" height="7" rx="1.2" />
+                <rect x="14" y="3" width="7" height="7" rx="1.2" />
+                <rect x="14" y="14" width="7" height="7" rx="1.2" />
+                <rect x="3" y="14" width="7" height="7" rx="1.2" />
+              </svg>
+              Dashboard
+            </span>
+          </button>
+
+          <button data-nav="authority" onclick="navigateTo('authority')" class="nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-[13px] font-medium transition-colors">
+            <span class="flex items-center gap-2.5">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+              Community Authority
+            </span>
+          </button>
+
+          <button data-nav="consent" onclick="navigateTo('consent')" class="nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-[13px] font-medium transition-colors">
+            <span class="flex items-center gap-2.5">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+              </svg>
+              Consent &amp; Access
+            </span>
+          </button>
+
+          <button data-nav="requests" onclick="navigateTo('requests')" class="nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-[13px] font-medium transition-colors">
+            <span class="flex items-center gap-2.5">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              Reuse Requests
+            </span>
+            <span id="badge-requests" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#DCE4DC] text-[#354740]">3</span>
+          </button>
+
+          <button data-nav="review" onclick="navigateTo('review')" class="nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-[13px] font-medium transition-colors">
+            <span class="flex items-center gap-2.5">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+              Permission Review
+            </span>
+            <span id="badge-review" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#DCE4DC] text-[#354740]">6</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Bottom Council Profile Footer (matches screenshot) -->
+      <div class="p-3 border-t border-[#DCDAD3] bg-[#E7ECE6]">
+        <div class="text-[10px] font-medium text-[#5B6862] px-1 mb-2 truncate">
+          Orang Asli Heritage Council - Admin
+        </div>
+        <div class="flex items-center justify-between gap-2 px-1 py-1 rounded-lg">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-8 h-8 rounded-full bg-[#C9D3CA] text-[#15231E] text-xs font-semibold flex items-center justify-center shrink-0 border border-[#B8C4BA]">
+              AB
+            </div>
+            <div class="min-w-0">
+              <div class="text-xs font-bold text-[#15231E] truncate">Dr. Azman Bah Alang</div>
+              <div class="text-[11px] text-[#5B6862] truncate">Council Lead</div>
+            </div>
+          </div>
+          <button onclick="openSettingsDrawer()" class="p-1.5 text-[#5B6862] hover:text-[#15231E] rounded-md hover:bg-[#D8E3D9]" title="Prototype Settings & Reset">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Shell -->
+    <div class="flex-1 flex flex-col min-w-0 bg-[#F3F2EE]">
+      <!-- Top Header (matches screenshot wordmark + title + controls) -->
+      <header class="sticky top-0 z-20 bg-[#F3F2EE]/95 backdrop-blur border-b border-[#DCDAD3] px-4 sm:px-6 py-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3 sm:gap-4 min-w-0">
+            <button onclick="toggleSidebar(true)" class="lg:hidden p-2 -ml-1 rounded-lg text-[#4A5550] hover:bg-[#E7ECE6]" aria-label="Open menu">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+            </button>
+
+            <button onclick="navigateTo('dashboard')" class="hidden sm:flex items-center shrink-0 focus:outline-none group" aria-label="IK-GUARD Dashboard">
+              <svg class="ik-logo h-[22px] w-[132px] transition-opacity group-hover:opacity-90" role="img" aria-label="IK-GUARD">
+                <use href="#symbol-ik-guard-logo"></use>
+              </svg>
+            </button>
+
+            <div class="h-6 w-px bg-[#DCDAD3] hidden sm:block shrink-0" aria-hidden="true"></div>
+
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <h1 id="pageTitle" class="text-[18px] sm:text-[20px] font-bold text-[#15231E] tracking-tight leading-tight">Dashboard</h1>
+                <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wide bg-[#ECEBE6] text-[#4A5550] border border-[#DCDAD3]">
+                  Illustrative Demo Data
+                </span>
+              </div>
+              <p class="text-[11px] sm:text-xs text-[#5B6862] truncate">
+                Records community-defined authority and decisions &bull; Does not determine authority, grant consent, or store knowledge repositories
+              </p>
+            </div>
+          </div>
+
+          <!-- Right Controls -->
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="dateRangeSelect" onchange="updateFilters()" class="text-xs font-medium bg-white border border-[#DCDAD3] rounded-lg px-2.5 py-1.5 text-[#1E2723] hover:border-[#C2BFB6] focus:outline-none">
+              <option value="Last 30 Days" selected>Last 30 Days</option>
+              <option value="Last 90 Days">Last 90 Days</option>
+              <option value="Year to Date">Year to Date</option>
+            </select>
+
+            <select id="councilScopeSelect" onchange="updateFilters()" class="text-xs font-medium bg-white border border-[#DCDAD3] rounded-lg px-2.5 py-1.5 text-[#1E2723] hover:border-[#C2BFB6] focus:outline-none max-w-[225px] truncate">
+              <option value="Orang Asli Cultural Heritage Council" selected>Orang Asli Cultural Heritage Council</option>
+              <option value="Selangor & Pahang Cluster">Selangor &amp; Pahang Cluster</option>
+              <option value="All Councils">All Councils</option>
+            </select>
+
+            <!-- Notifications Button -->
+            <div class="relative">
+              <button onclick="toggleNotifications()" class="relative p-1.5 rounded-lg border border-[#DCDAD3] bg-white text-[#4A5550] hover:bg-[#E7ECE6] hover:text-[#15231E]" aria-label="Notifications">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                </svg>
+                <span id="notifDot" class="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-[#D97706]"></span>
+              </button>
+
+              <div id="notifPopover" class="hidden absolute right-0 mt-2 w-80 bg-white rounded-xl border border-[#DCDAD3] shadow-lg z-40 overflow-hidden">
+                <div class="px-4 py-2.5 border-b border-[#ECEBE6] flex items-center justify-between bg-[#F3F2EE]">
+                  <span class="text-xs font-semibold text-[#15231E]">Governance Alerts</span>
+                  <button onclick="markNotificationsRead()" class="text-[11px] font-medium text-[#139A5B] hover:underline">Mark read</button>
+                </div>
+                <div id="notifList" class="divide-y divide-[#ECEBE6] max-h-64 overflow-y-auto text-xs"></div>
+              </div>
+            </div>
+
+            <!-- Help Button -->
+            <button onclick="openHelpModal()" class="p-1.5 rounded-lg border border-[#DCDAD3] bg-white text-[#4A5550] hover:bg-[#E7ECE6] hover:text-[#15231E]" aria-label="Help & Prototype Guide">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </button>
+
+            <!-- Avatar Circle -->
+            <button onclick="openSettingsDrawer()" class="w-7 h-7 rounded-full bg-[#C9D3CA] text-[#15231E] text-[11px] font-bold flex items-center justify-center border border-[#B8C4BA]" title="Council Lead Profile & Reset">
+              AB
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main Page View Container -->
+      <main id="pageContainer" class="flex-1 p-4 sm:p-5 space-y-5 max-w-[1440px] w-full mx-auto">
+        <!-- Dynamic page content rendered here -->
+      </main>
+
+      <!-- Footer Disclaimer + Demo Reset -->
+      <footer class="bg-[#F3F2EE] border-t border-[#DCDAD3] px-4 sm:px-6 py-2.5 text-xs text-[#5B6862] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="inline-block w-2 h-2 rounded-full bg-[#139A5B]"></span>
+          <span>
+            <strong class="text-[#1E2723] font-semibold">ILLUSTRATIVE DEMO DATA:</strong>
+            Mockup-matched Orang Asli governance prototype — not a production system and does not store knowledge repositories.
+          </span>
+        </div>
+        <button onclick="resetDemoState()" class="text-[11px] font-semibold text-[#4A5550] hover:text-[#15231E] underline underline-offset-2 shrink-0">
+          Reset Demo State
+        </button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Slide-Over Detail Drawer -->
+  <div id="drawerOverlay" class="fixed inset-0 z-50 drawer-backdrop hidden flex justify-end" onclick="handleDrawerBackdrop(event)">
+    <div id="drawerPanel" class="w-full max-w-lg bg-white h-full shadow-2xl border-l border-[#DCDAD3] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-[#DCDAD3] flex items-center justify-between bg-[#F3F2EE]">
+        <h3 id="drawerTitle" class="text-base font-bold text-[#15231E]">Details</h3>
+        <button onclick="closeDrawer()" class="p-1.5 rounded-lg text-[#4A5550] hover:bg-[#E7ECE6]" aria-label="Close drawer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div id="drawerBody" class="flex-1 overflow-y-auto p-5 space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- Modal Dialog -->
+  <div id="modalOverlay" class="fixed inset-0 z-50 drawer-backdrop hidden flex items-center justify-center p-4" onclick="handleModalBackdrop(event)">
+    <div class="w-full max-w-xl bg-white rounded-2xl shadow-2xl border border-[#DCDAD3] overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="px-5 py-4 border-b border-[#DCDAD3] flex items-center justify-between bg-[#F3F2EE]">
+        <h3 id="modalTitle" class="text-base font-bold text-[#15231E]">Modal</h3>
+        <button onclick="closeModal()" class="p-1.5 rounded-lg text-[#4A5550] hover:bg-[#E7ECE6]" aria-label="Close modal">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div id="modalBody" class="p-5 overflow-y-auto space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-[60] space-y-2 pointer-events-none"></div>
+
+  <script>
+    // =========================================================================
+    // SNAPSHOT-MATCHED INITIAL DEMO STATE + RESET SUPPORT
+    // =========================================================================
+    function createInitialState() {
+      return {
+        currentPage: 'dashboard',
+        dateRange: 'Last 30 Days',
+        councilScope: 'Orang Asli Cultural Heritage Council',
+        selectedReviewId: 'REQ-401',
+        requestFilterStatus: 'All',
+        requestSearch: '',
+        authorityFilterScope: 'All',
+        authoritySearch: '',
+        consentExpiryFilter: 'All',
+        consentSearch: '',
+        unreadNotifications: true,
+
+        metrics: {
+          activeProjects: 142,
+          engagedCommunities: 38,
+          pendingOnboarding: 4,
+          verifiedConsents: 814,
+          complianceRate: 94.2,
+          pendingRequestsBase: 19,
+          urgentCount: 6,
+        },
+
+        consultationBreakdown: {
+          approved: 62,
+          inReview: 22,
+          initiated: 11,
+          awaiting: 5,
+        },
+
+        authorities: [
+          {
+            id: 'AUTH-01',
+            name: 'Sungai Lui Temuan Council',
+            subGroup: 'Temuan',
+            state: 'Selangor',
+            scope: 'Oral Histories & Forest Stewardship',
+            status: 'Active',
+            signatories: ['Tok Batin Razak bin Uda', 'Puan Salmah binti Idris'],
+            mandate: 'Oral histories, customary forest boundaries, and educational documentation.',
+            protocolNotes: 'Requires bilingual Malay/Temuan summary and annual community readout.',
+            activeProjects: 34,
+          },
+          {
+            id: 'AUTH-02',
+            name: 'Chini Jakun Assembly',
+            subGroup: 'Jakun',
+            state: 'Pahang',
+            scope: 'Ethnobotany & Lake Ecology',
+            status: 'Active',
+            signatories: ['Batin Awang Ngah', 'Encik Harun bin Sidek'],
+            mandate: 'Ethnobotany records, lake ecology stewardship, and research oversight.',
+            protocolNotes: 'Commercial extraction is prohibited; controlled academic access only.',
+            activeProjects: 29,
+          },
+          {
+            id: 'AUTH-03',
+            name: 'Mah Meri Elders Council',
+            subGroup: 'Mah Meri',
+            state: 'Selangor',
+            scope: 'Material Culture & Coastal Mapping',
+            status: 'Active',
+            signatories: ['Tok Batin Kamis', 'Cikgu Noraini Moyang'],
+            mandate: 'Moyang woodcarving motifs, coastal heritage mapping, and archival exhibits.',
+            protocolNotes: 'Attribution must credit individual carvers and the Elders Council.',
+            activeProjects: 27,
+          },
+          {
+            id: 'AUTH-04',
+            name: 'Tembeling Batek Council',
+            subGroup: 'Batek',
+            state: 'Pahang',
+            scope: 'Traditional Knowledge & Riverine Heritage',
+            status: 'Pending Onboarding',
+            signatories: ['Penghulu Panjang', 'Dr. Farah Zulkifli (Liaison)'],
+            mandate: 'Traditional ecological knowledge and riverine movement records.',
+            protocolNotes: 'Onboarding verification in progress; third-party reuse paused.',
+            activeProjects: 18,
+          },
+          {
+            id: 'AUTH-05',
+            name: 'Pos Iskandar Semai Board',
+            subGroup: 'Semai',
+            state: 'Perak',
+            scope: 'Language & Agroforestry',
+            status: 'Active',
+            signatories: ['Batin Baharuddin', 'Puan Rosnah Alang'],
+            mandate: 'Language preservation, agroforestry calendars, and youth digital literacy.',
+            protocolNotes: 'Requires non-storage attestation and open community copy.',
+            activeProjects: 24,
+          },
+        ],
+
+        domainConsents: [
+          {
+            id: 'DOM-01',
+            domain: 'Traditional Ecological Knowledge',
+            asset: 'Sungai Lui Forest Canopy & Medicinal Index',
+            authority: 'Sungai Lui Temuan Council',
+            pct: 88,
+            decision: 'Approved',
+            color: '#139A5B',
+            expires: '2027-06-30',
+            status: 'Active',
+            conditions: 'Cite council; no patenting or derivative commercial licensing.',
+          },
+          {
+            id: 'DOM-02',
+            domain: 'Oral Histories & Language',
+            asset: 'Temuan Elders Narrative Audio Registry',
+            authority: 'Sungai Lui Temuan Council',
+            pct: 92,
+            decision: 'Approved',
+            color: '#1D70E8',
+            expires: '2027-09-15',
+            status: 'Active',
+            conditions: 'Streamed metadata only; raw audio remains with community stewards.',
+          },
+          {
+            id: 'DOM-03',
+            domain: 'Sacred Site Records',
+            asset: 'Tasik Chini Ceremonial Landing Coordinates',
+            authority: 'Chini Jakun Assembly',
+            pct: 64,
+            decision: 'Conditional',
+            color: '#E6B800',
+            expires: '2027-02-15',
+            status: 'Conditional',
+            conditions: 'Exact GPS masked; requires annual council re-verification.',
+          },
+          {
+            id: 'DOM-04',
+            domain: 'Material Culture & Art',
+            asset: 'Carey Island Moyang Mask Provenance Log',
+            authority: 'Mah Meri Elders Council',
+            pct: 79,
+            decision: 'Approved',
+            color: '#148F8B',
+            expires: '2026-12-31',
+            status: 'Expiring Soon',
+            conditions: 'Exhibition loans require separate elder council resolution.',
+          },
+        ],
+
+        requests: [
+          {
+            id: 'REQ-401',
+            project: 'Ulu Langat Temuan Oral Histories',
+            organization: 'Selangor Heritage Inst.',
+            intendedUse: 'Educational Research',
+            authority: 'Sungai Lui Temuan Council',
+            status: 'Pending Review',
+            actionLabel: 'Review',
+            urgent: true,
+            duration: '12 Months',
+            submitted: '2026-12-11',
+            evidence: { fpic: true, benefit: true, sensitivity: true, nonStorage: true },
+            notes: 'Provide Malay-language teaching summary to council.',
+            timeline: [
+              { date: '2026-12-11', text: 'Request submitted by Selangor Heritage Inst.' },
+              { date: '2026-12-13', text: 'Council liaison verified speaker consent metadata.' },
+            ],
+          },
+          {
+            id: 'REQ-402',
+            project: 'Tasik Chini Jakun Ethnobotany Study',
+            organization: 'Nusantara Botanical Ctr.',
+            intendedUse: 'Commercial Research',
+            authority: 'Chini Jakun Assembly',
+            status: 'Under Consultation',
+            actionLabel: 'View Progress',
+            urgent: true,
+            duration: '24 Months',
+            submitted: '2026-12-08',
+            evidence: { fpic: true, benefit: false, sensitivity: true, nonStorage: true },
+            notes: 'Benefit-sharing revenue split under review by assembly.',
+            timeline: [
+              { date: '2026-12-08', text: 'Request logged with commercial research flag.' },
+              { date: '2026-12-10', text: 'Chini Jakun Assembly initiated consultation.' },
+            ],
+          },
+          {
+            id: 'REQ-403',
+            project: 'Carey Island Mah Meri Cultural Mapping',
+            organization: 'National Heritage Dept.',
+            intendedUse: 'Conservation Archiving',
+            authority: 'Mah Meri Elders Council',
+            status: 'Needs Approval',
+            actionLabel: 'Review',
+            urgent: true,
+            duration: '18 Months',
+            submitted: '2026-12-06',
+            evidence: { fpic: true, benefit: true, sensitivity: true, nonStorage: true },
+            notes: 'No public download of high-resolution mask scans.',
+            timeline: [
+              { date: '2026-12-06', text: 'Request submitted for archival linkage.' },
+              { date: '2026-12-12', text: 'Elders Council requested final sign-off.' },
+            ],
+          },
+          {
+            id: 'REQ-404',
+            project: 'Ulu Tembeling Batek Traditional Knowledge',
+            organization: 'Malaya Bio Research',
+            intendedUse: 'Academic Publication',
+            authority: 'Tembeling Batek Council',
+            status: 'Awaiting Feedback',
+            actionLabel: 'Track',
+            urgent: false,
+            duration: '6 Months',
+            submitted: '2026-12-04',
+            evidence: { fpic: false, benefit: true, sensitivity: true, nonStorage: true },
+            notes: 'Pending Batek onboarding ratification.',
+            timeline: [
+              { date: '2026-12-04', text: 'Request received; placed in feedback queue.' },
+            ],
+          },
+        ],
+
+        activityLog: [
+          { time: '10:24 AM', text: 'Sungai Lui Temuan Council submitted feedback on Ulu Langat audio record' },
+          { time: '09:15 AM', text: 'New request: University of Malaya applied for Ulu Tembeling research access' },
+          { time: 'Yesterday', text: 'Consent decision recorded: Tasik Chini Jakun Ethnobotany Study' },
+          { time: 'Yesterday', text: 'Annual compliance audit signed off by Dr. Elena Vance' },
+          { time: '3 days ago', text: 'Mah Meri Elders Council updated attribution terms for Carey Island mapping' },
+        ],
+      };
+    }
+
+    let state = createInitialState();
+
+    function resetDemoState() {
+      state = createInitialState();
+      document.getElementById('dateRangeSelect').value = state.dateRange;
+      document.getElementById('councilScopeSelect').value = state.councilScope;
+      document.getElementById('notifDot').classList.remove('hidden');
+      navigateTo('dashboard');
+      showToast('Demo state reset to slide mockup defaults.');
+    }
+
+    // =========================================================================
+    // NAVIGATION & SHELL HELPERS
+    // =========================================================================
+    function navigateTo(page) {
+      state.currentPage = page;
+      const titles = {
+        dashboard: 'Dashboard',
+        authority: 'Community Authority',
+        consent: 'Consent & Access',
+        requests: 'Reuse Requests',
+        review: 'Permission Review',
+      };
+      document.getElementById('pageTitle').textContent = titles[page] || 'Dashboard';
+
+      document.querySelectorAll('.nav-item').forEach((btn) => {
+        const isActive = btn.dataset.nav === page;
+        btn.className = isActive
+          ? 'nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-[13px] font-semibold bg-[#D8E3D9] text-[#15231E] transition-colors'
+          : 'nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-[13px] font-medium text-[#4A5550] hover:bg-[#DCE4DC] hover:text-[#15231E] transition-colors';
+      });
+
+      toggleSidebar(false);
+      renderApp();
+    }
+
+    function toggleSidebar(open) {
+      const sb = document.getElementById('sidebar');
+      const bd = document.getElementById('sidebarBackdrop');
+      if (open) {
+        sb.classList.remove('-translate-x-full');
+        bd.classList.remove('hidden');
+      } else {
+        sb.classList.add('-translate-x-full');
+        bd.classList.add('hidden');
+      }
+    }
+
+    function toggleNotifications() {
+      const pop = document.getElementById('notifPopover');
+      pop.classList.toggle('hidden');
+      renderNotifications();
+    }
+
+    function markNotificationsRead() {
+      state.unreadNotifications = false;
+      document.getElementById('notifDot').classList.add('hidden');
+      renderNotifications();
+      showToast('All governance alerts marked as read.');
+    }
+
+    function renderNotifications() {
+      const list = document.getElementById('notifList');
+      list.innerHTML = state.activityLog.slice(0, 4).map((a) => `
+        <div class="px-4 py-2.5 hover:bg-[#F3F2EE]">
+          <div class="text-[11px] font-medium text-[#7A8580]">${escapeHtml(a.time)}</div>
+          <div class="text-[#1E2723] mt-0.5">${escapeHtml(a.text)}</div>
+        </div>
+      `).join('');
+    }
+
+    function updateFilters() {
+      state.dateRange = document.getElementById('dateRangeSelect').value;
+      state.councilScope = document.getElementById('councilScopeSelect').value;
+      showToast(`Scope: ${state.councilScope} (${state.dateRange})`);
+      renderApp();
+    }
+
+    function updateSidebarBadges() {
+      const openReq = state.requests.filter((r) => r.status !== 'Approved' && r.status !== 'Declined').length;
+      const reviewQueue = state.requests.filter((r) => ['Pending Review', 'Needs Approval', 'Under Consultation', 'Consultation Requested'].includes(r.status)).length;
+      document.getElementById('badge-requests').textContent = Math.max(3, openReq - 1);
+      document.getElementById('badge-review').textContent = Math.max(2, reviewQueue + 3);
+    }
+
+    function statusBadge(status) {
+      const map = {
+        'Pending Review': 'bg-[#FDF3DC] text-[#9A6700] border-[#F0D99B]',
+        'Under Consultation': 'bg-[#E9EFE4] text-[#4C6B3C] border-[#C9D8BE]',
+        'Consultation Requested': 'bg-[#E9EFE4] text-[#4C6B3C] border-[#C9D8BE]',
+        'Needs Approval': 'bg-[#FDE9D7] text-[#9C4A12] border-[#F2C7A2]',
+        'Awaiting Feedback': 'bg-[#F2EFE8] text-[#6E6758] border-[#DFD8CA]',
+        'Deferred': 'bg-[#F2EFE8] text-[#6E6758] border-[#DFD8CA]',
+        'Approved': 'bg-[#E2F4EA] text-[#137A48] border-[#B4DFC8]',
+        'Declined': 'bg-[#FDE6E6] text-[#9E2A2B] border-[#F2BDBD]',
+        'Conditional': 'bg-[#FDF3DC] text-[#9A6700] border-[#F0D99B]',
+        'Suspended': 'bg-[#FDE6E6] text-[#9E2A2B] border-[#F2BDBD]',
+        'Active': 'bg-[#E2F4EA] text-[#137A48] border-[#B4DFC8]',
+        'Pending Onboarding': 'bg-[#FDF3DC] text-[#9A6700] border-[#F0D99B]',
+      };
+      const cls = map[status] || 'bg-[#ECEBE6] text-[#4A5550] border-[#DCDAD3]';
+      return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium border whitespace-nowrap ${cls}">${escapeHtml(status)}</span>`;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function showToast(message) {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      el.className = 'toast-anim pointer-events-auto bg-[#15231E] text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 max-w-sm';
+      el.innerHTML = `
+        <span class="w-2 h-2 rounded-full bg-[#139A5B] shrink-0"></span>
+        <span>${escapeHtml(message)}</span>
+      `;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => el.remove(), 250);
+      }, 3000);
+    }
+
+    // =========================================================================
+    // DRAWER & MODAL CONTROLS
+    // =========================================================================
+    function openDrawer(title, htmlContent) {
+      document.getElementById('drawerTitle').textContent = title;
+      document.getElementById('drawerBody').innerHTML = htmlContent;
+      document.getElementById('drawerOverlay').classList.remove('hidden');
+    }
+    function closeDrawer() {
+      document.getElementById('drawerOverlay').classList.add('hidden');
+    }
+    function handleDrawerBackdrop(e) {
+      if (e.target.id === 'drawerOverlay') closeDrawer();
+    }
+
+    function openModal(title, htmlContent) {
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalBody').innerHTML = htmlContent;
+      document.getElementById('modalOverlay').classList.remove('hidden');
+    }
+    function closeModal() {
+      document.getElementById('modalOverlay').classList.add('hidden');
+    }
+    function handleModalBackdrop(e) {
+      if (e.target.id === 'modalOverlay') closeModal();
+    }
+
+    function openSettingsDrawer() {
+      openDrawer('Council Lead & Demo Controls', `
+        <div class="space-y-4 text-xs">
+          <div class="p-4 rounded-xl bg-[#E7ECE6] border border-[#DCDAD3]">
+            <div class="font-bold text-[#15231E] text-sm">Dr. Azman Bah Alang</div>
+            <div class="text-[#4A5550] mt-0.5">Council Lead &bull; Orang Asli Heritage Council - Admin</div>
+          </div>
+          <div class="p-4 rounded-xl bg-[#F3F2EE] border border-[#DCDAD3] space-y-1.5">
+            <div class="font-semibold text-[#15231E]">Presentation Reset</div>
+            <p class="text-[#5B6862] leading-relaxed">Restore all KPIs, tables, consent toggles, and activity log entries back to the slide mockup baseline.</p>
+            <button onclick="closeDrawer(); resetDemoState();" class="mt-2 px-4 py-2 rounded-lg bg-[#15231E] text-white font-semibold hover:bg-[#2C3E37]">
+              Reset Demo State
+            </button>
+          </div>
+        </div>
+      `);
+    }
+
+    function openHelpModal() {
+      openModal('IK-Guard Prototype Guide', `
+        <div class="space-y-3 text-sm text-[#4A5550] leading-relaxed">
+          <div class="p-3 rounded-xl bg-[#E7ECE6] border border-[#DCDAD3] text-[#15231E] text-xs font-medium">
+            Illustrative Demo Data — Mockup-matched Orang Asli governance prototype. Does not determine authority, grant consent, or store knowledge repositories.
+          </div>
+          <p>Use the left sidebar or KPI cards to navigate across <strong>Dashboard</strong>, <strong>Community Authority</strong>, <strong>Consent &amp; Access</strong>, <strong>Reuse Requests</strong>, and <strong>Permission Review</strong>.</p>
+          <p>Click <strong>Review</strong>, <strong>View Progress</strong>, or <strong>Track</strong> on any request row to inspect provenance in a slide-over drawer or jump directly to the Permission Review workspace.</p>
+        </div>
+        <div class="flex justify-end pt-2">
+          <button onclick="closeModal()" class="px-4 py-2 rounded-lg bg-[#15231E] text-white text-xs font-semibold">Close</button>
+        </div>
+      `);
+    }
+
+    function openActivityModal() {
+      openModal('Recent Activity Log (Illustrative Demo Data)', `
+        <div class="divide-y divide-[#ECEBE6] text-xs">
+          ${state.activityLog.map((item) => `
+            <div class="py-3 flex items-start gap-3">
+              <span class="text-[#7A8580] font-medium w-24 shrink-0">${escapeHtml(item.time)}</span>
+              <span class="text-[#1E2723]">${escapeHtml(item.text)}</span>
+            </div>
+          `).join('')}
+        </div>
+      `);
+    }
+
+    // =========================================================================
+    // PAGE RENDERERS
+    // =========================================================================
+    function renderApp() {
+      updateSidebarBadges();
+      const container = document.getElementById('pageContainer');
+      switch (state.currentPage) {
+        case 'dashboard':
+          container.innerHTML = renderDashboard();
+          break;
+        case 'authority':
+          container.innerHTML = renderAuthorityPage();
+          break;
+        case 'consent':
+          container.innerHTML = renderConsentPage();
+          break;
+        case 'requests':
+          container.innerHTML = renderRequestsPage();
+          break;
+        case 'review':
+          container.innerHTML = renderReviewPage();
+          break;
+        default:
+          container.innerHTML = renderDashboard();
+      }
+    }
+
+    // 1. DASHBOARD (Exact 3-row bento layout from image_dfc9de.jpg)
+    function renderDashboard() {
+      const c = state.consultationBreakdown;
+      const total = c.approved + c.inReview + c.initiated + c.awaiting || 100;
+      const pApp = Math.round((c.approved / total) * 100);
+      const pRev = Math.round((c.inReview / total) * 100);
+      const pIni = Math.round((c.initiated / total) * 100);
+      const pAwa = Math.max(0, 100 - pApp - pRev - pIni);
+
+      const circ = 276.46;
+      const dashApp = (pApp / 100) * circ;
+      const dashRev = (pRev / 100) * circ;
+      const dashIni = (pIni / 100) * circ;
+      const dashAwa = (pAwa / 100) * circ;
+
+      return `
+        <!-- Row 1: 4 Equal KPI Cards -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <button onclick="navigateTo('consent')" class="text-left bg-white rounded-xl border border-[#DCDAD3] p-4 hover:border-[#B9B6AC] transition-colors">
+            <div class="flex items-center justify-between text-xs font-semibold text-[#1E2723]">
+              <span class="flex items-center gap-2">
+                <svg class="w-4 h-4 text-[#4A5550]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>
+                Active Projects
+              </span>
+              <span class="px-1.5 py-0.5 rounded bg-[#ECEBE6] text-[10px] font-semibold text-[#5B6862]">DEMO DATA</span>
+            </div>
+            <div class="mt-3 flex items-baseline gap-2.5">
+              <span class="text-[30px] font-bold text-[#15231E] leading-none">${state.metrics.activeProjects}</span>
+              <span class="text-xs font-semibold text-[#139A5B]">+8% this month</span>
+            </div>
+            <p class="mt-2 text-xs text-[#5B6862]">Recorded Community Decisions</p>
+          </button>
+
+          <button onclick="navigateTo('authority')" class="text-left bg-white rounded-xl border border-[#DCDAD3] p-4 hover:border-[#B9B6AC] transition-colors">
+            <div class="flex items-center justify-between text-xs font-semibold text-[#1E2723]">
+              <span class="flex items-center gap-2">
+                <svg class="w-4 h-4 text-[#4A5550]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                Engaged Communities
+              </span>
+              <span class="px-1.5 py-0.5 rounded bg-[#ECEBE6] text-[10px] font-semibold text-[#5B6862]">DEMO DATA</span>
+            </div>
+            <div class="mt-3 flex items-baseline gap-2.5">
+              <span class="text-[30px] font-bold text-[#15231E] leading-none">${state.metrics.engagedCommunities}</span>
+              <span class="text-xs font-medium text-[#B4690E]">${state.metrics.pendingOnboarding} pending onboarding</span>
+            </div>
+            <span class="mt-2 inline-block px-2 py-0.5 rounded bg-[#ECEBE6] text-[11px] font-medium text-[#4A5550]">Orang Asli Councils</span>
+          </button>
+
+          <button onclick="navigateTo('consent')" class="text-left bg-white rounded-xl border border-[#DCDAD3] p-4 hover:border-[#B9B6AC] transition-colors">
+            <div class="flex items-center justify-between text-xs font-semibold text-[#1E2723]">
+              <span class="flex items-center gap-2">
+                <svg class="w-4 h-4 text-[#139A5B]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                Verified Consents
+              </span>
+              <span class="px-2 py-0.5 rounded-full bg-[#E2F4EA] text-[#137A48] text-[11px] font-semibold">${state.metrics.complianceRate}% Compliant</span>
+            </div>
+            <div class="mt-3 text-[30px] font-bold text-[#15231E] leading-none">${state.metrics.verifiedConsents}</div>
+            <div class="mt-3.5 w-full h-2 rounded-full bg-[#ECEBE6] overflow-hidden">
+              <div class="h-full bg-[#139A5B] rounded-full" style="width: ${state.metrics.complianceRate}%"></div>
+            </div>
+          </button>
+
+          <button onclick="navigateTo('review')" class="text-left bg-white rounded-xl border border-[#E5B887] p-4 hover:border-[#D49759] transition-colors">
+            <div class="flex items-center justify-between text-xs font-semibold text-[#1E2723]">
+              <span class="flex items-center gap-2">
+                <svg class="w-4 h-4 text-[#C66A20]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                Pending Requests
+              </span>
+              <span class="px-2 py-0.5 rounded-full bg-[#FDE9D7] text-[#9C4A12] text-[11px] font-semibold">${state.metrics.urgentCount} Urgent</span>
+            </div>
+            <div class="mt-3 text-[30px] font-bold text-[#15231E] leading-none">${state.metrics.pendingRequestsBase}</div>
+            <p class="mt-2 text-xs text-[#5B6862]">Review decision queue</p>
+          </button>
+        </section>
+
+        <!-- Row 2: 2-Column Split (~66% / ~34%) -->
+        <section class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+          <div class="xl:col-span-8 bg-white rounded-xl border border-[#DCDAD3] p-5 flex flex-col">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <h2 class="text-[15px] font-bold text-[#15231E]">
+                Pending Access &amp; Reuse Requests <span class="text-xs font-normal text-[#6E7772]">(Illustrative Demo Data)</span>
+              </h2>
+              <button onclick="navigateTo('requests')" class="text-xs font-semibold text-[#4A5550] hover:text-[#15231E]">All Requests &rarr;</button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="border-b border-[#E5E3DC] text-[#5B6862] font-semibold bg-[#FAF9F6]">
+                    <th class="py-2.5 px-3">Project / Asset</th>
+                    <th class="py-2.5 px-3">Requesting Organization</th>
+                    <th class="py-2.5 px-3">Intended Use</th>
+                    <th class="py-2.5 px-3">Community Authority</th>
+                    <th class="py-2.5 px-3">Status</th>
+                    <th class="py-2.5 px-3 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-[#ECEBE6]">
+                  ${state.requests.slice(0, 4).map((r) => `
+                    <tr class="hover:bg-[#FAF9F6]">
+                      <td class="py-3 px-3 font-medium text-[#15231E]">${escapeHtml(r.project)}</td>
+                      <td class="py-3 px-3 text-[#4A5550]">${escapeHtml(r.organization)}</td>
+                      <td class="py-3 px-3 text-[#4A5550]">${escapeHtml(r.intendedUse)}</td>
+                      <td class="py-3 px-3 text-[#4A5550]">${escapeHtml(r.authority)}</td>
+                      <td class="py-3 px-3">${statusBadge(r.status)}</td>
+                      <td class="py-3 px-3 text-right whitespace-nowrap">
+                        <button onclick="openRequestInspectionDrawer('${r.id}')" class="px-2.5 py-1 rounded-md border border-[#DCDAD3] bg-white text-[#1E2723] font-medium hover:bg-[#E7ECE6]">
+                          ${escapeHtml(r.actionLabel)}
+                        </button>
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Donut Chart -->
+          <div class="xl:col-span-4 bg-white rounded-xl border border-[#DCDAD3] p-5 flex flex-col justify-between">
+            <h2 class="text-[15px] font-bold text-[#15231E]">
+              Community Consultation Status <span class="text-xs font-normal text-[#6E7772]">(Illustrative Demo Data)</span>
+            </h2>
+            <div class="relative flex items-center justify-center my-3">
+              <svg viewBox="0 0 120 120" class="w-40 h-40 -rotate-90">
+                <circle cx="60" cy="60" r="44" fill="none" stroke="#ECEBE6" stroke-width="15" />
+                <circle cx="60" cy="60" r="44" fill="none" stroke="#139A5B" stroke-width="15"
+                  stroke-dasharray="${dashApp} ${circ}" stroke-dashoffset="0"
+                  class="cursor-pointer hover:opacity-85"
+                  onmousemove="showDonutTip(event, 'Approved (${pApp}%)')" onmouseleave="hideDonutTip()" />
+                <circle cx="60" cy="60" r="44" fill="none" stroke="#1D70E8" stroke-width="15"
+                  stroke-dasharray="${dashRev} ${circ}" stroke-dashoffset="${-dashApp}"
+                  class="cursor-pointer hover:opacity-85"
+                  onmousemove="showDonutTip(event, 'In Review (${pRev}%)')" onmouseleave="hideDonutTip()" />
+                <circle cx="60" cy="60" r="44" fill="none" stroke="#E6B800" stroke-width="15"
+                  stroke-dasharray="${dashIni} ${circ}" stroke-dashoffset="${-(dashApp + dashRev)}"
+                  class="cursor-pointer hover:opacity-85"
+                  onmousemove="showDonutTip(event, 'Consultation Initiated (${pIni}%)')" onmouseleave="hideDonutTip()" />
+                <circle cx="60" cy="60" r="44" fill="none" stroke="#6C47D9" stroke-width="15"
+                  stroke-dasharray="${dashAwa} ${circ}" stroke-dashoffset="${-(dashApp + dashRev + dashIni)}"
+                  class="cursor-pointer hover:opacity-85"
+                  onmousemove="showDonutTip(event, 'Awaiting Response (${pAwa}%)')" onmouseleave="hideDonutTip()" />
+              </svg>
+              <div id="donutTooltip" class="hidden fixed z-50 pointer-events-none bg-[#15231E] text-white text-[11px] font-semibold px-2.5 py-1 rounded-md shadow"></div>
+            </div>
+            <div class="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[11px] text-[#4A5550]">
+              <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#139A5B]"></span>Approved (${pApp}%)</div>
+              <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#1D70E8]"></span>In Review (${pRev}%)</div>
+              <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#E6B800]"></span>Consultation Initiated (${pIni}%)</div>
+              <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#6C47D9]"></span>Awaiting Response (${pAwa}%)</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Row 3: 2 Equal Cards -->
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="bg-white rounded-xl border border-[#DCDAD3] p-5 space-y-3.5">
+            <div class="flex items-center justify-between">
+              <h2 class="text-[15px] font-bold text-[#15231E]">
+                Consent Status by Domain <span class="text-xs font-normal text-[#6E7772]">(Illustrative Demo Data)</span>
+              </h2>
+              <button onclick="navigateTo('consent')" class="text-xs font-semibold text-[#4A5550] hover:text-[#15231E]">Manage &rarr;</button>
+            </div>
+            ${state.domainConsents.map((d) => `
+              <div>
+                <div class="flex items-center justify-between text-xs mb-1">
+                  <span class="font-medium text-[#1E2723]">${escapeHtml(d.domain)}</span>
+                  <span class="font-semibold" style="color:${d.color}">${d.pct}% ${escapeHtml(d.decision)}</span>
+                </div>
+                <div class="w-full h-2.5 rounded-full bg-[#ECEBE6] overflow-hidden">
+                  <div class="h-full rounded-full" style="width:${d.pct}%;background:${d.color}"></div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="bg-white rounded-xl border border-[#DCDAD3] p-5 flex flex-col justify-between">
+            <div>
+              <h2 class="text-[15px] font-bold text-[#15231E] mb-3">
+                Recent Activity Log <span class="text-xs font-normal text-[#6E7772]">(Illustrative Demo Data)</span>
+              </h2>
+              <ul class="divide-y divide-[#ECEBE6] text-xs">
+                ${state.activityLog.slice(0, 4).map((a) => `
+                  <li class="py-2.5 flex items-start gap-3">
+                    <span class="text-[#7A8580] font-medium w-20 shrink-0">${escapeHtml(a.time)}</span>
+                    <span class="text-[#1E2723]">${escapeHtml(a.text)}</span>
+                  </li>
+                `).join('')}
+              </ul>
+            </div>
+            <div class="pt-3 border-t border-[#ECEBE6]">
+              <button onclick="openActivityModal()" class="text-xs font-semibold text-[#15231E] hover:underline">View All Activity</button>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function showDonutTip(e, text) {
+      const tip = document.getElementById('donutTooltip');
+      if (!tip) return;
+      tip.textContent = text;
+      tip.style.left = (e.clientX + 12) + 'px';
+      tip.style.top = (e.clientY - 28) + 'px';
+      tip.classList.remove('hidden');
+    }
+    function hideDonutTip() {
+      const tip = document.getElementById('donutTooltip');
+      if (tip) tip.classList.add('hidden');
+    }
+
+    function openRequestInspectionDrawer(id) {
+      const r = state.requests.find((x) => x.id === id);
+      if (!r) return;
+      openDrawer(`${r.project}`, `
+        <div class="space-y-4 text-xs">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[#5B6862] font-medium">${escapeHtml(r.id)} &bull; ${escapeHtml(r.organization)}</span>
+            ${statusBadge(r.status)}
+          </div>
+          <div class="p-3.5 rounded-xl bg-[#F3F2EE] border border-[#DCDAD3] space-y-1">
+            <div class="font-semibold text-[#15231E]">Community Authority &amp; Scope</div>
+            <div class="text-[#4A5550]">${escapeHtml(r.authority)} &bull; ${escapeHtml(r.intendedUse)} (${escapeHtml(r.duration)})</div>
+            <p class="text-[#1E2723] pt-1">${escapeHtml(r.notes)}</p>
+          </div>
+          <div>
+            <div class="font-semibold text-[#15231E] mb-2">Provenance Timeline</div>
+            <ol class="space-y-2 border-l-2 border-[#DCDAD3] ml-2 pl-3.5">
+              ${r.timeline.map((t) => `
+                <li>
+                  <div class="text-[11px] text-[#7A8580] font-medium">${escapeHtml(t.date)}</div>
+                  <div class="text-[#1E2723]">${escapeHtml(t.text)}</div>
+                </li>
+              `).join('')}
+            </ol>
+          </div>
+          <div class="grid grid-cols-2 gap-2 pt-2">
+            <button onclick="closeDrawer(); jumpToReview('${r.id}');" class="py-2.5 rounded-lg bg-[#15231E] text-white font-semibold hover:bg-[#2C3E37]">
+              Permission Review
+            </button>
+            <button onclick="closeDrawer(); navigateTo('requests');" class="py-2.5 rounded-lg border border-[#DCDAD3] bg-white text-[#15231E] font-semibold hover:bg-[#E7ECE6]">
+              Reuse Requests
+            </button>
+          </div>
+        </div>
+      `);
+    }
+
+    // 2. COMMUNITY AUTHORITY
+    function renderAuthorityPage() {
+      const scopes = ['All', 'Selangor', 'Pahang', 'Perak'];
+      const filtered = state.authorities.filter((a) => {
+        const matchScope = state.authorityFilterScope === 'All' || a.state === state.authorityFilterScope;
+        const q = state.authoritySearch.toLowerCase();
+        const matchQ = !q || a.name.toLowerCase().includes(q) || a.subGroup.toLowerCase().includes(q) || a.scope.toLowerCase().includes(q);
+        return matchScope && matchQ;
+      });
+
+      return `
+        <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-xl border border-[#DCDAD3]">
+          <div class="flex flex-wrap items-center gap-2">
+            <input type="text" value="${escapeHtml(state.authoritySearch)}" oninput="state.authoritySearch = this.value; renderApp();"
+              placeholder="Search councils or mandates..."
+              class="text-xs border border-[#DCDAD3] rounded-lg px-3 py-2 w-60 bg-[#FAF9F6] focus:outline-none" />
+            <select onchange="state.authorityFilterScope = this.value; renderApp();" class="text-xs border border-[#DCDAD3] rounded-lg px-3 py-2 bg-white text-[#1E2723]">
+              ${scopes.map((s) => `<option value="${s}" ${state.authorityFilterScope === s ? 'selected' : ''}>${s === 'All' ? 'All Authority Scopes' : s + ' Cluster'}</option>`).join('')}
+            </select>
+          </div>
+          <button onclick="openRegisterCouncilModal()" class="px-4 py-2 rounded-lg bg-[#15231E] text-white text-xs font-semibold hover:bg-[#2C3E37]">
+            + Register Community Council
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          ${filtered.map((a) => `
+            <div class="bg-white rounded-xl border border-[#DCDAD3] p-5 flex flex-col justify-between gap-4">
+              <div>
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <div class="text-[11px] font-semibold text-[#5B6862]">${escapeHtml(a.subGroup)} &bull; ${escapeHtml(a.state)}</div>
+                    <h3 class="text-base font-bold text-[#15231E] mt-0.5">${escapeHtml(a.name)}</h3>
+                  </div>
+                  ${statusBadge(a.status)}
+                </div>
+                <p class="text-xs text-[#4A5550] mt-2.5 leading-relaxed">${escapeHtml(a.mandate)}</p>
+                <div class="mt-3 text-[11px] text-[#5B6862]">
+                  <strong class="text-[#15231E]">Signatories:</strong> ${escapeHtml(a.signatories.join(', '))}
+                </div>
+              </div>
+              <div class="pt-3 border-t border-[#ECEBE6] flex items-center justify-between text-xs">
+                <span class="text-[#5B6862]">${a.activeProjects} active projects</span>
+                <button onclick="openAuthorityDrawer('${a.id}')" class="font-semibold text-[#15231E] hover:underline">Inspect &rarr;</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+
+        <div class="bg-white rounded-xl border border-[#DCDAD3] overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-[#E5E3DC] bg-[#FAF9F6] text-[#5B6862] font-semibold">
+                  <th class="py-2.5 px-4">Council</th>
+                  <th class="py-2.5 px-4">Sub-Group</th>
+                  <th class="py-2.5 px-4">Authority Scope</th>
+                  <th class="py-2.5 px-4">Status</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-[#ECEBE6]">
+                ${filtered.map((a) => `
+                  <tr>
+                    <td class="py-2.5 px-4 font-semibold text-[#15231E]">${escapeHtml(a.name)}</td>
+                    <td class="py-2.5 px-4 text-[#4A5550]">${escapeHtml(a.subGroup)}</td>
+                    <td class="py-2.5 px-4 text-[#4A5550]">${escapeHtml(a.scope)}</td>
+                    <td class="py-2.5 px-4">${statusBadge(a.status)}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function openAuthorityDrawer(id) {
+      const a = state.authorities.find((x) => x.id === id);
+      if (!a) return;
+      openDrawer(a.name, `
+        <div class="space-y-4 text-xs">
+          <div class="flex items-center justify-between">
+            <span class="text-[#5B6862]">${escapeHtml(a.id)} &bull; ${escapeHtml(a.state)} (${escapeHtml(a.subGroup)})</span>
+            ${statusBadge(a.status)}
+          </div>
+          <div class="p-3.5 rounded-xl bg-[#F3F2EE] border border-[#DCDAD3]">
+            <div class="font-semibold text-[#15231E] mb-1">Mandate</div>
+            <p class="text-[#4A5550]">${escapeHtml(a.mandate)}</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-[#E7ECE6] border border-[#DCDAD3]">
+            <div class="font-semibold text-[#15231E] mb-1">Protocol Notes</div>
+            <p class="text-[#1E2723]">${escapeHtml(a.protocolNotes)}</p>
+          </div>
+          ${a.status !== 'Active' ? `
+            <button onclick="completeOnboarding('${a.id}')" class="w-full py-2.5 rounded-lg bg-[#139A5B] text-white font-semibold hover:bg-[#0F7E4A]">
+              Verify Council Onboarding
+            </button>
+          ` : ''}
+        </div>
+      `);
+    }
+
+    function completeOnboarding(id) {
+      const a = state.authorities.find((x) => x.id === id);
+      if (!a) return;
+      a.status = 'Active';
+      state.metrics.pendingOnboarding = Math.max(0, state.metrics.pendingOnboarding - 1);
+      state.activityLog.unshift({ time: 'Just now', text: `Onboarding verified for ${a.name}` });
+      closeDrawer();
+      showToast(`${a.name} verified as Active.`);
+      renderApp();
+    }
+
+    function openRegisterCouncilModal() {
+      openModal('Register Community Council', `
+        <form onsubmit="submitCouncilForm(event)" class="space-y-3 text-xs">
+          <div>
+            <label class="block font-semibold text-[#15231E] mb-1">Council Name</label>
+            <input name="name" required placeholder="e.g., Cameron Highlands Semai Council" class="w-full border border-[#DCDAD3] rounded-lg px-3 py-2" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block font-semibold text-[#15231E] mb-1">Sub-Group</label>
+              <input name="subGroup" required placeholder="e.g., Semai" class="w-full border border-[#DCDAD3] rounded-lg px-3 py-2" />
+            </div>
+            <div>
+              <label class="block font-semibold text-[#15231E] mb-1">State</label>
+              <select name="state" class="w-full border border-[#DCDAD3] rounded-lg px-3 py-2 bg-white">
+                <option>Selangor</option><option>Pahang</option><option>Perak</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="block font-semibold text-[#15231E] mb-1">Designated Signatories</label>
+            <input name="signatories" required placeholder="Tok Batin Uda, Puan Aminah" class="w-full border border-[#DCDAD3] rounded-lg px-3 py-2" />
+          </div>
+          <div>
+            <label class="block font-semibold text-[#15231E] mb-1">Mandate Scope</label>
+            <textarea name="mandate" rows="2" required class="w-full border border-[#DCDAD3] rounded-lg px-3 py-2"></textarea>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-3.5 py-2 rounded-lg border border-[#DCDAD3] text-[#4A5550]">Cancel</button>
+            <button type="submit" class="px-4 py-2 rounded-lg bg-[#15231E] text-white font-semibold">Register Council</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function submitCouncilForm(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const council = {
+        id: 'AUTH-0' + (state.authorities.length + 1),
+        name: fd.get('name').trim(),
+        subGroup: fd.get('subGroup').trim(),
+        state: fd.get('state'),
+        scope: 'Community Governance',
+        status: 'Pending Onboarding',
+        signatories: fd.get('signatories').split(',').map((s) => s.trim()).filter(Boolean),
+        mandate: fd.get('mandate').trim(),
+        protocolNotes: 'Registered in IK-Guard prototype.',
+        activeProjects: 0,
+      };
+      state.authorities.unshift(council);
+      state.metrics.engagedCommunities += 1;
+      state.metrics.pendingOnboarding += 1;
+      state.activityLog.unshift({ time: 'Just now', text: `Registered council: ${council.name}` });
+      closeModal();
+      showToast(`${council.name} registered.`);
+      renderApp();
+    }
+
+    // 3. CONSENT & ACCESS
+    function renderConsentPage() {
+      const filters = ['All', 'Active', 'Conditional', 'Expiring Soon', 'Suspended'];
+      const filtered = state.domainConsents.filter((d) => {
+        const matchExp = state.consentExpiryFilter === 'All' || d.status === state.consentExpiryFilter;
+        const q = state.consentSearch.toLowerCase();
+        const matchQ = !q || d.domain.toLowerCase().includes(q) || d.authority.toLowerCase().includes(q) || d.asset.toLowerCase().includes(q);
+        return matchExp && matchQ;
+      });
+
+      return `
+        <div class="bg-white rounded-xl border border-[#DCDAD3] p-4 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-1.5">
+            ${filters.map((f) => `
+              <button onclick="state.consentExpiryFilter = '${f}'; renderApp();"
+                class="px-3 py-1.5 rounded-lg text-xs font-semibold ${state.consentExpiryFilter === f ? 'bg-[#D8E3D9] text-[#15231E]' : 'bg-[#F3F2EE] text-[#4A5550] hover:bg-[#E7ECE6]'}">
+                ${f}
+              </button>
+            `).join('')}
+          </div>
+          <input type="text" value="${escapeHtml(state.consentSearch)}" oninput="state.consentSearch = this.value; renderApp();"
+            placeholder="Filter domain or council..."
+            class="text-xs border border-[#DCDAD3] rounded-lg px-3 py-2 w-60 bg-[#FAF9F6] focus:outline-none" />
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          ${filtered.map((d) => `
+            <div class="bg-white rounded-xl border border-[#DCDAD3] p-5 space-y-3">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <h3 class="text-sm font-bold text-[#15231E]">${escapeHtml(d.domain)}</h3>
+                  <div class="text-xs text-[#5B6862] mt-0.5">${escapeHtml(d.asset)} &bull; ${escapeHtml(d.authority)}</div>
+                </div>
+                ${statusBadge(d.status)}
+              </div>
+              <div>
+                <div class="flex items-center justify-between text-xs mb-1">
+                  <span class="text-[#5B6862]">Expires: ${escapeHtml(d.expires)}</span>
+                  <span class="font-semibold" style="color:${d.color}">${d.pct}% ${escapeHtml(d.decision)}</span>
+                </div>
+                <div class="w-full h-2.5 rounded-full bg-[#ECEBE6] overflow-hidden">
+                  <div class="h-full rounded-full" style="width:${d.pct}%;background:${d.color}"></div>
+                </div>
+              </div>
+              <p class="text-xs text-[#4A5550]">${escapeHtml(d.conditions)}</p>
+              <div class="pt-2 border-t border-[#ECEBE6] flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5">
+                  <button onclick="quickConsentToggle('${d.id}', 'Approved', 'Active')" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-[#E2F4EA] text-[#137A48] hover:opacity-85">Grant</button>
+                  <button onclick="quickConsentToggle('${d.id}', 'Conditional', 'Conditional')" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-[#FDF3DC] text-[#9A6700] hover:opacity-85">Condition</button>
+                  <button onclick="quickConsentToggle('${d.id}', 'Suspended', 'Suspended')" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-[#FDE6E6] text-[#9E2A2B] hover:opacity-85">Suspend</button>
+                </div>
+                <button onclick="openConsentDecisionDrawer('${d.id}')" class="text-xs font-semibold text-[#15231E] hover:underline">Record Decision</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function quickConsentToggle(id, decision, status) {
+      const d = state.domainConsents.find((x) => x.id === id);
+      if (!d) return;
+      d.decision = decision;
+      d.status = status;
+      state.activityLog.unshift({ time: 'Just now', text: `Domain consent ${decision.toLowerCase()}: ${d.domain}` });
+      showToast(`${d.domain} set to ${decision}.`);
+      renderApp();
+    }
+
+    function openConsentDecisionDrawer(id) {
+      const d = state.domainConsents.find((x) => x.id === id);
+      if (!d) return;
+      openDrawer('Record Consent Decision', `
+        <form onsubmit="saveConsentDecision(event, '${d.id}')" class="space-y-4 text-xs">
+          <div class="p-3.5 rounded-xl bg-[#F3F2EE] border border-[#DCDAD3]">
+            <div class="font-bold text-[#15231E] text-sm">${escapeHtml(d.domain)}</div>
+            <div class="text-[#5B6862]">${escapeHtml(d.authority)}</div>
+          </div>
+          <div>
+            <label class="block font-semibold text-[#15231E] mb-1">Decision</label>
+            <select name="decision" class="w-full border border-[#DCDAD3] rounded-lg px-3 py-2 bg-white">
+              ${['Approved', 'Conditional', 'Suspended'].map((x) => `<option value="${x}" ${d.decision === x ? 'selected' : ''}>${x}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold text-[#15231E] mb-1">Expiration Date</label>
+            <input name="expires" value="${escapeHtml(d.expires)}" class="w-full border border-[#DCDAD3] rounded-lg px-3 py-2" />
+          </div>
+          <div>
+            <label class="block font-semibold text-[#15231E] mb-1">Conditions</label>
+            <textarea name="conditions" rows="3" class="w-full border border-[#DCDAD3] rounded-lg px-3 py-2">${escapeHtml(d.conditions)}</textarea>
+          </div>
+          <button type="submit" class="w-full py-2.5 rounded-lg bg-[#15231E] text-white font-semibold">Save Consent Decision</button>
+        </form>
+      `);
+    }
+
+    function saveConsentDecision(e, id) {
+      e.preventDefault();
+      const d = state.domainConsents.find((x) => x.id === id);
+      if (!d) return;
+      const fd = new FormData(e.target);
+      d.decision = fd.get('decision');
+      d.status = d.decision === 'Approved' ? 'Active' : d.decision;
+      d.expires = fd.get('expires').trim();
+      d.conditions = fd.get('conditions').trim();
+      state.activityLog.unshift({ time: 'Just now', text: `Recorded ${d.decision} decision for ${d.domain}` });
+      closeDrawer();
+      showToast(`Consent decision saved for ${d.domain}.`);
+      renderApp();
+    }
+
+    // 4. REUSE REQUESTS
+    function renderRequestsPage() {
+      const statuses = ['All', 'Pending Review', 'Under Consultation', 'Needs Approval', 'Awaiting Feedback', 'Approved', 'Declined'];
+      const filtered = state.requests.filter((r) => {
+        const matchSt = state.requestFilterStatus === 'All' || r.status === state.requestFilterStatus;
+        const q = state.requestSearch.toLowerCase();
+        const matchQ = !q || r.project.toLowerCase().includes(q) || r.organization.toLowerCase().includes(q) || r.authority.toLowerCase().includes(q);
+        return matchSt && matchQ;
+      });
+
+      return `
+        <div class="bg-white rounded-xl border border-[#DCDAD3] p-4 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-1.5">
+            ${statuses.map((st) => `
+              <button onclick="state.requestFilterStatus = '${st}'; renderApp();"
+                class="px-2.5 py-1.5 rounded-lg text-xs font-semibold ${state.requestFilterStatus === st ? 'bg-[#D8E3D9] text-[#15231E]' : 'bg-[#F3F2EE] text-[#4A5550] hover:bg-[#E7ECE6]'}">
+                ${st}
+              </button>
+            `).join('')}
+          </div>
+          <div class="flex items-center gap-2">
+            <input type="text" value="${escapeHtml(state.requestSearch)}" oninput="state.requestSearch = this.value; renderApp();"
+              placeholder="Search requests..."
+              class="text-xs border border-[#DCDAD3] rounded-lg px-3 py-2 w-48 bg-[#FAF9F6] focus:outline-none" />
+            <button onclick="openSubmitRequestModal()" class="px-3.5 py-2 rounded-lg bg-[#15231E] text-white text-xs font-semibold whitespace-nowrap">
+              + Submit Reuse Request
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-[#DCDAD3] overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-[#E5E3DC] bg-[#FAF9F6] text-[#5B6862] font-semibold">
+                  <th class="py-2.5 px-4">Project / Asset</th>
+                  <th class="py-2.5 px-4">Requesting Organization</th>
+                  <th class="py-2.5 px-4">Intended Use</th>
+                  <th class="py-2.5 px-4">Community Authority</th>
+                  <th class="py-2.5 px-4">Status</th>
+                  <th class="py-2.5 px-4 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-[#ECEBE6]">
+                ${filtered.map((r) => `
+                  <tr class="hover:bg-[#FAF9F6]">
+                    <td class="py-3 px-4 font-medium text-[#15231E]">${escapeHtml(r.project)}</td>
+                    <td class="py-3 px-4 text-[#4A5550]">${escapeHtml(r.organization)}</td>
+                    <td class="py-3 px-4 text-[#4A5550]">${escapeHtml(r.intendedUse)}</td>
+                    <td class="py-3 px-4 text-[#4A5550]">${escapeHtml(r.authority)}</td>
+                    <td class="py-3 px-4">${statusBadge(r.status)}</td>
+                    <td class="py-3 px-4 text-right whitespace-nowrap space-x-1.5">
+                      <button onclick="openRequestInspectionDrawer('${r.id}')" class="px-2.5 py-1 rounded-md border border-[#DCDAD3] text-[#1E2723] font-medium hover:bg-[#E7ECE6]">Inspect</button>
+                      <button onclick="jumpToReview('${r.id}')" class="px-2.5 py-1 rounded-md bg-[#15231E] text-white font-semibold">Review</button>
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function openSubmitRequestModal() {
+      const opts = state.authorities.map((a) => `<option value="${escapeHtml(a.name)}">${escapeHtml(a.name)}</option>`).join('');
+      openModal('Submit Reuse Request', `
+        <form onsubmit="submitReuseRequest(event)" class="space-y-3 text-xs">
+          <div>
+            <label class="block font-semibold text-[#15231E] mb-1">Project / Asset</label>
+            <input name="project" required placeholder="e.g., Cameron Highlands Semai Oral Archive" class="w-full border border-[#DCDAD3] rounded-lg px-3 py-2" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block font-semibold text-[#15231E] mb-1">Requesting Organization</label>
+              <input name="organization" required placeholder="e.g., Universiti Malaya" class="w-full border border-[#DCDAD3] rounded-lg px-3 py-2" />
+            </div>
+            <div>
+              <label class="block font-semibold text-[#15231E] mb-1">Intended Use</label>
+              <select name="intendedUse" class="w-full border border-[#DCDAD3] rounded-lg px-3 py-2 bg-white">
+                <option>Educational Research</option>
+                <option>Academic Publication</option>
+                <option>Conservation Archiving</option>
+                <option>Commercial Research</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="block font-semibold text-[#15231E] mb-1">Community Authority</label>
+            <select name="authority" class="w-full border border-[#DCDAD3] rounded-lg px-3 py-2 bg-white">${opts}</select>
+          </div>
+          <div>
+            <label class="block font-semibold text-[#15231E] mb-1">Notes</label>
+            <textarea name="notes" rows="2" required class="w-full border border-[#DCDAD3] rounded-lg px-3 py-2"></textarea>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-3.5 py-2 rounded-lg border border-[#DCDAD3] text-[#4A5550]">Cancel</button>
+            <button type="submit" class="px-4 py-2 rounded-lg bg-[#15231E] text-white font-semibold">Submit</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function submitReuseRequest(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const req = {
+        id: 'REQ-' + (400 + state.requests.length + 1),
+        project: fd.get('project').trim(),
+        organization: fd.get('organization').trim(),
+        intendedUse: fd.get('intendedUse'),
+        authority: fd.get('authority'),
+        status: 'Pending Review',
+        actionLabel: 'Review',
+        urgent: true,
+        duration: '12 Months',
+        submitted: '2026-12-18',
+        evidence: { fpic: false, benefit: false, sensitivity: false, nonStorage: true },
+        notes: fd.get('notes').trim(),
+        timeline: [{ date: '2026-12-18', text: 'Submitted via Reuse Requests.' }],
+      };
+      state.requests.unshift(req);
+      state.metrics.pendingRequestsBase += 1;
+      state.activityLog.unshift({ time: 'Just now', text: `New reuse request: ${req.organization} for ${req.project}` });
+      closeModal();
+      showToast(`Request ${req.id} added.`);
+      renderApp();
+    }
+
+    // 5. PERMISSION REVIEW
+    function jumpToReview(id) {
+      state.selectedReviewId = id;
+      navigateTo('review');
+    }
+
+    function renderReviewPage() {
+      const selected = state.requests.find((r) => r.id === state.selectedReviewId) || state.requests[0];
+      state.selectedReviewId = selected.id;
+
+      const checks = [
+        { key: 'fpic', label: 'FPIC documentation verified with council liaison' },
+        { key: 'benefit', label: 'Benefit-sharing and attribution terms recorded' },
+        { key: 'sensitivity', label: 'Cultural sensitivity & coordinate masking checked' },
+        { key: 'nonStorage', label: 'Non-storage attestation confirmed (no repository hosting)' },
+      ];
+
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div class="lg:col-span-4 bg-white rounded-xl border border-[#DCDAD3] overflow-hidden">
+            <div class="px-4 py-3 border-b border-[#ECEBE6] bg-[#FAF9F6] text-xs font-bold text-[#15231E]">
+              Pending Decisions (${state.requests.length})
+            </div>
+            <div class="divide-y divide-[#ECEBE6]">
+              ${state.requests.map((r) => `
+                <button onclick="state.selectedReviewId = '${r.id}'; renderApp();"
+                  class="w-full text-left p-3.5 ${r.id === selected.id ? 'bg-[#E7ECE6]' : 'hover:bg-[#FAF9F6]'}">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-[11px] font-semibold text-[#5B6862]">${escapeHtml(r.id)}</span>
+                    ${statusBadge(r.status)}
+                  </div>
+                  <div class="text-xs font-bold text-[#15231E] mt-1">${escapeHtml(r.project)}</div>
+                  <div class="text-[11px] text-[#5B6862]">${escapeHtml(r.authority)}</div>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="lg:col-span-8 bg-white rounded-xl border border-[#DCDAD3] p-5 space-y-4">
+            <div class="flex flex-wrap items-start justify-between gap-2 pb-3 border-b border-[#ECEBE6]">
+              <div>
+                <div class="text-xs font-semibold text-[#5B6862]">${escapeHtml(selected.id)} &bull; ${escapeHtml(selected.authority)}</div>
+                <h2 class="text-lg font-bold text-[#15231E]">${escapeHtml(selected.project)}</h2>
+                <p class="text-xs text-[#4A5550]">${escapeHtml(selected.organization)} &bull; ${escapeHtml(selected.intendedUse)}</p>
+              </div>
+              ${statusBadge(selected.status)}
+            </div>
+
+            <div class="space-y-2">
+              <div class="text-xs font-bold text-[#15231E]">Evidence Checklist</div>
+              ${checks.map((ch) => `
+                <label class="flex items-center gap-2.5 p-2.5 rounded-lg border border-[#DCDAD3] bg-[#FAF9F6] text-xs cursor-pointer">
+                  <input type="checkbox" ${selected.evidence[ch.key] ? 'checked' : ''} onchange="toggleEvidence('${selected.id}', '${ch.key}', this.checked)" />
+                  <span class="text-[#1E2723]">${ch.label}</span>
+                </label>
+              `).join('')}
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-[#15231E] mb-1">Council Notes</label>
+              <textarea id="councilNotesInput" rows="2" class="w-full text-xs border border-[#DCDAD3] rounded-lg p-2.5">${escapeHtml(selected.notes)}</textarea>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-[#ECEBE6]">
+              <button onclick="applyReviewDecision('${selected.id}', 'Deferred', 'Track')" class="px-4 py-2 rounded-lg border border-[#DCDAD3] bg-[#F2EFE8] text-[#1E2723] text-xs font-semibold">
+                Defer
+              </button>
+              <button onclick="applyReviewDecision('${selected.id}', 'Consultation Requested', 'View Progress')" class="px-4 py-2 rounded-lg bg-[#E9EFE4] text-[#4C6B3C] border border-[#C9D8BE] text-xs font-semibold">
+                Request Consultation
+              </button>
+              <button onclick="applyReviewDecision('${selected.id}', 'Approved', 'View Progress')" class="px-4 py-2 rounded-lg bg-[#139A5B] text-white text-xs font-semibold hover:bg-[#0F7E4A]">
+                Approve
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function toggleEvidence(id, key, val) {
+      const r = state.requests.find((x) => x.id === id);
+      if (r) r.evidence[key] = val;
+    }
+
+    function applyReviewDecision(id, status, actionLabel) {
+      const r = state.requests.find((x) => x.id === id);
+      if (!r) return;
+      const notesEl = document.getElementById('councilNotesInput');
+      if (notesEl) r.notes = notesEl.value.trim();
+      r.status = status;
+      r.actionLabel = actionLabel;
+      r.urgent = false;
+      r.timeline.unshift({ date: '2026-12-18', text: `Permission Review: ${status}` });
+      if (status === 'Approved') {
+        state.metrics.verifiedConsents += 1;
+        state.consultationBreakdown.approved = Math.min(85, state.consultationBreakdown.approved + 1);
+      }
+      state.metrics.urgentCount = Math.max(0, state.metrics.urgentCount - 1);
+      state.activityLog.unshift({ time: 'Just now', text: `Decision recorded (${status}): ${r.project}` });
+      showToast(`${r.id} updated to ${status}.`);
+      renderApp();
+    }
+
+    // Close notification popover on outside click
+    document.addEventListener('click', (e) => {
+      const pop = document.getElementById('notifPopover');
+      const btn = e.target.closest('[aria-label="Notifications"]');
+      if (pop && !pop.classList.contains('hidden') && !pop.contains(e.target) && !btn) {
+        pop.classList.add('hidden');
+      }
+    });
+
+    // Initial boot
+    navigateTo('dashboard');
+  </script>
+</body>
+</html>
